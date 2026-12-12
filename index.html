@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+<title>Quick Maths Game — Level Up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#060b1a;
+    --surface:rgba(255,255,255,0.04);
+    --surface-strong:rgba(255,255,255,0.08);
+    --border:rgba(255,255,255,0.08);
+    --text:#f2f6ff;
+    --muted:#98a5c4;
+    --accent:#00d9ff;
+    --accent2:#8b5cf6;
+    --accent3:#f0abfc;
+    --danger:#ff6b6b;
+    --success:#4ade80;
+    --glass-blur:24px;
+    --radius:28px;
+    --shadow:0 25px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06) inset;
+    --shadow-hover:0 30px 70px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.1) inset;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Outfit',system-ui,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    overflow-x:hidden;
+    display:flex;flex-direction:column;align-items:center;
+    padding:24px 16px 60px;
+  }
+
+  /* Animated background orbs */
+  .bg-orbs{
+    position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden
+  }
+  .orb{
+    position:absolute;border-radius:50%;filter:blur(120px);opacity:.55;animation:floatOrb 22s ease-in-out infinite alternate
+  }
+  .orb:nth-child(1){width:55vw;height:55vw;background:radial-gradient(circle, #00d9ff 0%, transparent 70%);top:-10%;left:-10%;animation-duration:26s;animation-delay:-4s}
+  .orb:nth-child(2){width:45vw;height:45vw;background:radial-gradient(circle, #8b5cf6 0%, transparent 70%);bottom:-15%;right:-10%;animation-duration:30s;animation-delay:-10s}
+  .orb:nth-child(3){width:35vw;height:35vw;background:radial-gradient(circle, #f0abfc 0%, transparent 70%);top:40%;left:30%;animation-duration:24s;animation-delay:-2s;opacity:.35}
+  @keyframes floatOrb{from{transform:translate(0,0) scale(1)}to{transform:translate(60px,-40px) scale(1.08)}}
+
+  /* Header */
+  header{text-align:center;position:relative;z-index:2;margin-bottom:28px;animation:fadeSlide .7s ease}
+  @keyframes fadeSlide{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+  header h1{
+    font-family:'Outfit',sans-serif;font-weight:900;font-size:clamp(2.6rem,7vw,4.2rem);letter-spacing:-.04em;line-height:1.05;
+    background:linear-gradient(135deg,#00d9ff 20%,#8b5cf6 70%,#f0abfc 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+    filter:drop-shadow(0 12px 30px rgba(0,217,255,.25))
+  }
+  header p{color:var(--muted);font-size:1.05rem;margin-top:8px;font-weight:400;letter-spacing:.01em}
+  header .level-badge{
+    display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,rgba(0,217,255,.12),rgba(139,92,246,.12));
+    border:1px solid rgba(255,255,255,.08);padding:6px 16px;border-radius:999px;font-weight:700;font-size:.85rem;color:var(--accent);margin-top:10px;backdrop-filter:blur(8px)
+  }
+
+  /* Cards */
+  main{position:relative;z-index:2;width:100%;max-width:580px}
+  .glass{
+    background:var(--surface);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));
+    border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);transition:transform .2s ease,box-shadow .3s ease
+  }
+  .glass:hover{box-shadow:var(--shadow-hover)}
+
+  /* Mode select */
+  .mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+  @media(max-width:440px){.mode-grid{grid-template-columns:1fr}}
+  .mode-card{
+    background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.03));
+    border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:22px 18px;text-align:center;cursor:pointer;transition:all .2s ease;position:relative;overflow:hidden
+  }
+  .mode-card::before{
+    content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--accent),var(--accent2));opacity:.8;border-top-left-radius:22px;border-top-right-radius:22px
+  }
+  .mode-card:hover{transform:translateY(-5px);border-color:rgba(255,255,255,.2);box-shadow:0 15px 40px rgba(0,0,0,.45)}
+  .mode-card.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(0,217,255,.25),0 15px 40px rgba(0,217,255,.15)}
+  .mode-card h3{font-family:'Outfit',sans-serif;font-weight:800;font-size:1.15rem;margin-bottom:6px}
+  .mode-card p{font-size:.82rem;color:var(--muted);line-height:1.35}
+  .mode-card .emoji{font-size:2.2rem;display:block;margin-bottom:8px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.3))}
+
+  /* Difficulty */
+  .difficulty-row{display:flex;gap:10px;justify-content:center;margin-bottom:20px;flex-wrap:wrap}
+  .diff-btn{
+    appearance:none;border:none;background:rgba(255,255,255,.05);color:var(--text);font-family:inherit;font-weight:700;font-size:.85rem;padding:10px 20px;border-radius:999px;cursor:pointer;border:1px solid rgba(255,255,255,.08);transition:all .2s ease
+  }
+  .diff-btn:hover{background:rgba(255,255,255,.1)}
+  .diff-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent;box-shadow:0 8px 20px rgba(139,92,246,.35)}
+
+  /* Game panel */
+  .game-panel{position:relative}
+  .game-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap}
+  .game-header .label{font-weight:800;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  .game-header .value{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.1rem;color:var(--text)}
+
+  /* Progress ring for level */
+  .level-ring{position:relative;width:120px;height:120px;margin:0 auto 18px}
+  .level-ring svg{transform:rotate(-90deg)}
+  .level-ring circle{fill:none;stroke-width:6;stroke-linecap:round}
+  .level-ring .bg{stroke:rgba(255,255,255,.08)}
+  .level-ring .progress{stroke:url(#grad);transition:stroke-dashoffset .4s ease}
+  .level-ring .text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.3rem;color:var(--text)}
+  .level-ring .text span{font-size:.7rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+
+  /* Question */
+  .question-box{
+    background:linear-gradient(145deg,rgba(255,255,255,.05),rgba(255,255,255,.02));
+    border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:30px 20px;text-align:center;position:relative;overflow:hidden;margin-bottom:18px
+  }
+  .question-box::after{
+    content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));
+  }
+  .expr{
+    font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(2.6rem,7vw,4rem);letter-spacing:-.03em;line-height:1.05;
+    background:linear-gradient(180deg,#fff 50%,#00d9ff 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  }
+  .hint{color:var(--muted);font-size:.9rem;margin-top:8px;font-weight:500}
+
+  /* Answer */
+  .answer-row{display:flex;gap:12px;align-items:center;justify-content:center;margin-bottom:10px}
+  .answer-row input{
+    width:130px;font-family:'Space Grotesk',sans-serif;font-size:1.5rem;font-weight:700;text-align:center;padding:12px 14px;border-radius:16px;border:2px solid rgba(255,255,255,.15);background:rgba(0,0,0,.3);color:var(--text);outline:none;transition:border-color .2s ease,box-shadow .2s ease
+  }
+  .answer-row input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(0,217,255,.15)}
+  .answer-row button{
+    appearance:none;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-family:inherit;font-weight:800;font-size:1rem;padding:14px 22px;border-radius:16px;cursor:pointer;box-shadow:0 10px 30px rgba(139,92,246,.35);transition:transform .1s ease,box-shadow .2s ease
+  }
+  .answer-row button:hover{transform:translateY(-3px);box-shadow:0 14px 36px rgba(139,92,246,.45)}
+
+  /* Feedback */
+  .feedback{min-height:1.8rem;text-align:center;font-weight:700;font-size:1.05rem;transition:opacity .2s ease;opacity:0}
+  .feedback.show{opacity:1}
+  .feedback.correct{color:var(--success);text-shadow:0 0 20px rgba(74,222,128,.35)}
+  .feedback.wrong{color:var(--danger);text-shadow:0 0 20px rgba(255,107,107,.35)}
+
+  /* Multiplayer turn */
+  .turn-row{display:flex;gap:10px;justify-content:center;margin-bottom:14px;flex-wrap:wrap}
+  .turn-badge{
+    padding:8px 18px;border-radius:999px;font-weight:800;font-size:.9rem;border:1.5px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:var(--muted);transition:all .25s ease;display:flex;align-items:center;gap:8px
+  }
+  .turn-badge.active{border-color:var(--accent);background:linear-gradient(135deg,rgba(0,217,255,.15),rgba(139,92,246,.15));color:var(--text);box-shadow:0 0 20px rgba(0,217,255,.15)}
+  .turn-badge .dot{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.5}
+  .turn-badge.active .dot{opacity:1;animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.7;transform:scale(1.2)}}
+
+  /* Timer */
+  .timer-bar{height:10px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;position:relative;margin-bottom:8px}
+  .timer-fill{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));box-shadow:0 0 12px rgba(0,217,255,.3);transition:width .3s linear}
+  .timer-meta{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);font-weight:600}
+
+  /* Stars */
+  .stars{display:flex;gap:4px;justify-content:center;margin-top:6px;font-size:1.3rem}
+  .stars .s{opacity:.2;transition:opacity .3s ease}
+  .stars .s.filled{opacity:1;text-shadow:0 0 10px rgba(240,171,252,.5)}
+
+  /* Controls */
+  .controls{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+  .btn-ghost{
+    appearance:none;border:none;background:rgba(255,255,255,.05);color:var(--text);font-family:inherit;font-weight:700;font-size:.85rem;padding:10px 18px;border-radius:12px;cursor:pointer;border:1px solid rgba(255,255,255,.08);transition:all .2s ease
+  }
+  .btn-ghost:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.15)}
+
+  /* Leaderboard / settings buttons in header area */
+  .top-actions{display:flex;gap:10px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+  .icon-btn{
+    appearance:none;border:none;background:rgba(255,255,255,.06);color:var(--muted);font-size:1.1rem;padding:8px 14px;border-radius:12px;cursor:pointer;border:1px solid rgba(255,255,255,.08);transition:all .2s ease
+  }
+  .icon-btn:hover{color:var(--text);background:rgba(255,255,255,.1)}
+
+  /* Modal */
+  .modal-overlay{
+    position:fixed;inset:0;z-index:100;background:rgba(6,11,26,.7);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s ease;padding:24px
+  }
+  .modal-overlay.open{opacity:1;pointer-events:auto}
+  .modal-card{
+    background:linear-gradient(145deg,#0f1325,#081324);border:1px solid rgba(255,255,255,.1);border-radius:var(--radius);padding:28px 24px;max-width:460px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.6);transform:translateY(12px);transition:transform .25s ease
+  }
+  .modal-overlay.open .modal-card{transform:none}
+  .modal-card h2{font-family:'Outfit',sans-serif;font-weight:800;font-size:1.3rem;margin-bottom:4px}
+  .modal-card .sub{color:var(--muted);font-size:.85rem;margin-bottom:14px}
+  .modal-card table{width:100%;border-collapse:collapse;font-size:.9rem}
+  .modal-card th{text-align:left;padding:8px 6px;color:var(--muted);font-weight:600;border-bottom:1px solid rgba(255,255,255,.1)}
+  .modal-card td{padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.05)}
+  .modal-card .name{font-weight:700}
+  .close-btn{margin-top:14px;width:100%;appearance:none;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-family:inherit;font-weight:800;padding:12px;border-radius:12px;cursor:pointer;box-shadow:0 8px 20px rgba(139,92,246,.3)}
+
+  /* End screen */
+  .end-screen{display:none;flex-direction:column;align-items:center;text-align:center;padding:30px 16px}
+  .end-screen.show{display:flex;animation:fadeSlide .4s ease}
+  .end-screen h2{font-family:'Outfit',sans-serif;font-weight:900;font-size:2rem;margin-bottom:8px}
+  .end-score{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:3.6rem;background:linear-gradient(135deg,var(--accent),var(--accent2),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+  .end-stars{display:flex;gap:6px;justify-content:center;font-size:2rem;margin:10px 0 6px;animation:popIn .5s ease}
+  @keyframes popIn{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+  .end-sub{color:var(--muted);margin-bottom:16px;font-size:1rem}
+
+  /* Confetti canvas */
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:90}
+
+  /* Log */
+  .log{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:12px 14px;max-height:140px;overflow-y:auto;font-size:.9rem;font-family:'Space Grotesk',sans-serif}
+  .log-entry{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06);color:var(--muted);font-size:.85rem}
+  .log-entry:last-child{border-bottom:none}
+  .log-entry .q{font-weight:600;color:var(--text)}
+  .log-entry .res{font-weight:700}
+  .log-entry .ok{color:var(--success)}
+  .log-entry .bad{color:var(--danger)}
+
+  /* Responsive */
+  @media(max-width:480px){.game-panel{padding:18px 14px}.level-ring{width:100px;height:100px}.expr{font-size:2.6rem}.answer-row input{width:110px}}
+</style>
+</head>
+<body>
+
+<!-- Background orbs -->
+<div class="bg-orbs" aria-hidden="true">
+  <div class="orb"></div><div class="orb"></div><div class="orb"></div>
+</div>
+
+<!-- Confetti canvas -->
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<header>
+  <h1>Quick Maths Game</h1>
+  <p>Solo levels · Multiplayer pass-and-play · Mixed operations</p>
+  <div class="level-badge" id="global-level" aria-label="Global level">Level 1 · Easy</div>
+  <div class="top-actions">
+    <button class="icon-btn" onclick="openModal('leaderboard')" aria-label="Leaderboard">🏆 Leaderboard</button>
+    <button class="icon-btn" onclick="openModal('settings')" aria-label="Settings">⚙ Settings</button>
+  </div>
+</header>
+
+<main>
+  <!-- Mode select -->
+  <section class="mode-grid" aria-label="Select mode" id="mode-select">
+    <button class="mode-card active" onclick="setMode('solo')" aria-label="Solo mode" id="card-solo">
+      <span class="emoji">🎯</span>
+      <h3>Solo</h3>
+      <p>Level up through 5 stages. Timer shrinks, numbers grow.</p>
+    </button>
+    <button class="mode-card" onclick="setMode('multi')" aria-label="Multiplayer mode" id="card-multi">
+      <span class="emoji">👥</span>
+      <h3>Multiplayer</h3>
+      <p>Pass-and-play locally. Best of rounds. Fast turns.</p>
+    </button>
+  </section>
+
+  <!-- Difficulty -->
+  <div class="difficulty-row" aria-label="Difficulty" id="difficulty-row">
+    <button class="diff-btn active" onclick="setDiff('easy')" id="diff-easy">Easy</button>
+    <button class="diff-btn" onclick="setDiff('medium')" id="diff-medium">Medium</button>
+    <button class="diff-btn" onclick="setDiff('hard')" id="diff-hard">Hard</button>
+  </div>
+
+  <!-- Game -->
+  <section class="glass game-panel" id="game-area" aria-label="Game area" style="padding:24px">
+    <!-- Solo stats -->
+    <div id="solo-top" style="margin-bottom:14px;">
+      <div class="game-header">
+        <div><div class="label">Level</div><div class="value" id="lvl">1</div></div>
+        <div><div class="label">Score</div><div class="value" id="sc">0</div></div>
+        <div><div class="label">Streak</div><div class="value" id="st">0</div></div>
+        <div><div class="label">Time</div><div class="value" id="tm">60s</div></div>
+      </div>
+      <div class="level-ring" aria-label="Level progress" title="Progress to next level">
+        <svg width="120" height="120" viewBox="0 0 120 120"><defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00d9ff"/><stop offset="100%" stop-color="#8b5cf6"/></linearGradient></defs><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="progress" stroke-dasharray="326.73" stroke-dashoffset="0" id="prog-ring"/></svg>
+        <div class="text"><span>Level</span><span id="lvl-ring">1</span></div>
+      </div>
+      <div class="timer-bar"><div class="timer-fill" id="timer-fill" style="width:100%"></div></div>
+      <div class="timer-meta"><span id="timer-text">60s remaining</span><span id="timer-cap">60 / 60</span></div>
+    </div>
+
+    <!-- Multiplayer stats -->
+    <div id="multi-top" style="display:none;margin-bottom:14px;">
+      <div class="turn-row" aria-label="Player turns">
+        <div class="turn-badge active p1" id="badge-p1"><span class="dot"></span>Player 1 <strong id="pts1">0</strong></div>
+        <div class="turn-badge p2" id="badge-p2"><span class="dot"></span>Player 2 <strong id="pts2">0</strong></div>
+      </div>
+      <div class="game-header">
+        <div><div class="label">Round</div><div class="value" id="rnd">1 / 5</div></div>
+        <div><div class="label">Turn</div><div class="value" id="turn-label">Player 1</div></div>
+        <div><div class="label">Turn Time</div><div class="value" id="turn-time">15s</div></div>
+      </div>
+      <div class="timer-bar"><div class="timer-fill" id="turn-fill" style="width:100%"></div></div>
+      <div class="timer-meta"><span id="turn-text">15s left</span><span>Quick!</span></div>
+    </div>
+
+    <div class="question-box">
+      <div class="expr" id="expr">5 + 3 = ?</div>
+      <div class="hint" id="hint">Type answer, press Enter</div>
+    </div>
+
+    <form class="answer-row" onsubmit="event.preventDefault(); submitAnswer();" aria-label="Answer">
+      <input id="ans" type="number" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Answer" onkeydown="if(event.key==='Enter'){event.preventDefault(); submitAnswer()}" />
+      <button type="submit" aria-label="Submit">✓ Submit</button>
+    </form>
+
+    <div class="feedback" id="fb" aria-live="polite">Ready</div>
+
+    <div class="log" id="log" aria-label="History">Answers appear here…</div>
+
+    <div class="controls">
+      <button class="btn-ghost" onclick="newQuestion()">↺ New</button>
+      <button class="btn-ghost" onclick="resetGame()">⏹ Restart</button>
+    </div>
+  </section>
+
+  <!-- End screen -->
+  <section class="glass end-screen" id="end-screen" aria-label="Results">
+    <h2 id="end-title">Complete!</h2>
+    <div class="end-score" id="end-score">0</div>
+    <div class="end-stars" id="end-stars" aria-label="Stars"></div>
+    <div class="end-sub" id="end-sub">Good effort — keep leveling up!</div>
+    <button class="btn-ghost" onclick="resetGame()" style="margin-top:10px;min-width:180px;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none">Play Again</button>
+  </section>
+</main>
+
+<!-- Leaderboard Modal -->
+<div class="modal-overlay" id="modal-leaderboard" onclick="if(event.target===this)closeModal()" role="dialog" aria-modal="true" aria-label="Leaderboard">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <h2>🏆 Leaderboard</h2>
+    <div class="sub">Best scores saved locally</div>
+    <table aria-label="Scores">
+      <thead><tr><th>Mode</th><th>Level / Round</th><th>Score</th><th>Date</th></tr></thead>
+      <tbody id="lb-body"></tbody>
+    </table>
+    <button class="close-btn" onclick="closeModal()">Close</button>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="modal-settings" onclick="if(event.target===this)closeModal()" role="dialog" aria-modal="true" aria-label="Settings">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <h2>⚙ Settings</h2>
+    <div class="sub">Adjust sound and theme</div>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-top:10px">
+      <label style="display:flex;justify-content:space-between;align-items:center;font-weight:600"><span>Sound</span><button onclick="toggleSound()" id="btn-sound" style="appearance:none;border:none;background:linear-gradient(135deg,var(--success),#22c55e);color:#fff;padding:6px 14px;border-radius:999px;font-weight:800;font-size:.85rem;cursor:pointer">ON</button></label>
+      <label style="display:flex;justify-content:space-between;align-items:center;font-weight:600"><span>Difficulty</span><span id="set-diff-label" style="font-weight:700;color:var(--accent)">Easy</span></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px">
+        <button onclick="setDiff('easy');closeModal();resetGame();" class="diff-btn active" style="font-size:.75rem;padding:6px 12px">Easy</button>
+        <button onclick="setDiff('medium');closeModal();resetGame();" class="diff-btn" style="font-size:.75rem;padding:6px 12px">Medium</button>
+        <button onclick="setDiff('hard');closeModal();resetGame();" class="diff-btn" style="font-size:.75rem;padding:6px 12px">Hard</button>
+      </div>
+      <label style="display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-top:6px"><span>Accent Color</span>
+        <div style="display:flex;gap:8px">
+          <button onclick="setAccent('cyan')" style="width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:#00d9ff;cursor:pointer;box-shadow:0 0 0 2px rgba(0,217,255,.3)" aria-label="Cyan"></button>
+          <button onclick="setAccent('violet')" style="width:22px;height:22px;border-radius:50%;border:2px solid transparent;background:#8b5cf6;cursor:pointer" aria-label="Violet"></button>
+          <button onclick="setAccent('amber')" style="width:22px;height:22px;border-radius:50%;border:2px solid transparent;background:#f59e0b;cursor:pointer" aria-label="Amber"></button>
+        </div>
+      </label>
+    </div>
+    <button class="close-btn" onclick="closeModal()" style="margin-top:14px">Done</button>
+  </div>
+</div>
+
+<script>
+/* ===== STATE ===== */
+let mode='solo', diff='easy';
+let lvl=1, score=0, streak=0, timeLeft=60, timerId=null;
+let p1=0, p2=0, round=1, turn=1, turnTime=15, turnTimerId=null; // multi turn timer
+let current={}, correct=0, submitting=false;
+let soundOn=true;
+let accent='cyan';
+let history=[];
+const maxLevels=5, maxRounds=5;
+
+/* Difficulty config */
+const diffs={easy:{time:60,opRange:[1,9],maxNum:25},medium:{time:45,opRange:[2,12],maxNum:60},hard:{time:30,opRange:[3,15],maxNum:120}};
+
+/* DOM references */
+const exprEl=document.getElementById('expr'), ansEl=document.getElementById('ans'), fbEl=document.getElementById('fb');
+const scoreEl=document.getElementById('sc'), streakEl=document.getElementById('st'), lvlEl=document.getElementById('lvl'), timeEl=document.getElementById('tm');
+const timerFill=document.getElementById('timer-fill'), timerText=document.getElementById('timer-text'), timerCap=document.getElementById('timer-cap');
+const progRing=document.getElementById('prog-ring'), lvlRing=document.getElementById('lvl-ring');
+const logEl=document.getElementById('log'), endScreen=document.getElementById('end-screen');
+
+/* ===== SOUND ENGINE (Web Audio) ===== */
+let AudioCtx=null;
+function getCtx(){if(!AudioCtx)AudioCtx=new (window.AudioContext||window.webkitAudioContext)();if(AudioCtx.state==='suspended')AudioCtx.resume();return AudioCtx;}
+function playTone(freq,dur,type='sine',gain=0.08){
+  if(!soundOn) return;
+  try{const c=getCtx();const o=c.createOscillator();const g=c.createGain();o.type=type;o.frequency.value=freq;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(gain,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+dur);o.start();o.stop(c.currentTime+dur);}catch(e){}
+}
+function playSuccess(){playTone(880,0.15,'sine',0.06);setTimeout(()=>playTone(1320,0.2,'triangle',0.05),100);}
+function playFail(){playTone(180,0.3,'sawtooth',0.06);}
+function playLevelUp(){playTone(660,0.12,'triangle',0.08);setTimeout(()=>playTone(880,0.2,'triangle',0.1),100);setTimeout(()=>playTone(1320,0.3,'triangle',0.08),220);}
+function playClick(){playTone(400,0.06,'sine',0.03);}
+
+/* ===== UTILS ===== */
+function randInt(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function fmt(n){return Number.isInteger(n)?n:n.toFixed(2).replace(/\.?0+$/,'')}
+
+/* ===== PROBLEM GENERATOR ===== */
+function makeProblem(){
+  const d=diffs[diff];
+  const ops=d.opRange; // index-based mapping: easy has smaller numbers
+  // Operation pool increases with difficulty
+  const pool=(diff==='easy')?['+','-']:(diff==='medium')?['+','-','*']:['+','-','*','/'];
+  const op=pool[randInt(0,pool.length-1)];
+  let a,b,ans;
+  if(op==='+'){a=randInt(2,d.maxNum);b=randInt(2,d.maxNum);ans=a+b}
+  else if(op==='-'){a=randInt(10,d.maxNum);b=randInt(2,a-1);ans=a-b}
+  else if(op==='*'){a=randInt(2,Math.min(12,Math.floor(d.maxNum/4)));b=randInt(2,Math.min(12,Math.floor(d.maxNum/4)));ans=a*b}
+  else if(op==='/'){b=randInt(2,9);ans=randInt(2,9);a=b*ans}
+  return {op,a,b,ans};
+}
+
+function newQuestion(){
+  current=makeProblem();correct=current.ans;
+  exprEl.textContent=`${current.a} ${current.op} ${current.b} = ?`;
+  ansEl.value='';fbEl.textContent='';fbEl.className='feedback';
+  ansEl.focus();
+}
+
+/* ===== SUBMIT ===== */
+function submitAnswer(){
+  if(submitting)return;
+  const raw=ansEl.value.trim();
+  if(raw==='')return;
+  submitting=true;
+  const val=parseFloat(raw);
+  const isCorrect=Math.abs(val-correct)<0.001;
+
+  if(isCorrect){
+    fbEl.textContent=`Correct! +${(mode==='solo')?(streak>=2?2:1):1}`;
+    fbEl.className='feedback correct show';
+    if(mode==='solo'){
+      streak++;
+      score+= (streak>=3?3:streak>=2?2:1);
+      // Level progress
+      const progress=Math.min(1, (levelProgressScore())/10);
+      const offset=326.73*(1-progress);
+      progRing.style.strokeDashoffset=offset;
+      lvlRing.textContent=lvl;
+      if(score>=lvl*12+5 && lvl<maxLevels){lvl++;playLevelUp();updateGlobalLevel();}
+    } else {
+      if(turn===1){p1++;} else {p2++;}
+    }
+    history.push({q:exprEl.textContent,r:true,val:fmt(val),t:Date.now()});
+    playSuccess();
+    spawnConfetti();
+  } else {
+    fbEl.textContent=`Not quite — correct was ${fmt(correct)}`;
+    fbEl.className='feedback wrong show';
+    if(mode==='solo') streak=0;
+    history.push({q:exprEl.textContent,r:false,val:fmt(val),correct:fmt(correct),t:Date.now()});
+    playFail();
+    shakeCard();
+  }
+  updateUI();
+  if(mode==='multi'){
+    setTimeout(()=>{submitting=false;nextTurnMultiplayer();},850);
+  } else {
+    setTimeout(()=>{submitting=false;newQuestion();},950);
+  }
+}
+
+function levelProgressScore(){return score - (lvl-1)*12 - 5;}
+
+/* ===== MULTI TURN ===== */
+function nextTurnMultiplayer(){
+  if(turn===1){turn=2;} else {turn=1; round++; }
+  if(round>maxRounds){endGame(); return;}
+  updateUI();
+  newQuestion();
+  startTurnTimer();
+  setTimeout(()=>ansEl.focus(),120);
+}
+
+function startTurnTimer(){
+  clearInterval(turnTimerId); turnTime=15; turnFillWidth(100);
+  turnTimerId=setInterval(()=>{
+    turnTime--;
+    turnFillWidth(Math.max(0,(turnTime/15)*100));
+    document.getElementById('turn-text').textContent=turnTime+'s left';
+    if(turnTime<=0){clearInterval(turnTimerId);submitAnswer();}
+  },1000);
+}
+
+function turnFillWidth(p){document.getElementById('turn-fill').style.width=p+'%';}
+
+/* ===== MODE / DIFF / ACCENT ===== */
+function setMode(m){
+  mode=m;
+  document.getElementById('card-solo').classList.toggle('active',m==='solo');
+  document.getElementById('card-multi').classList.toggle('active',m==='multi');
+  document.getElementById('solo-top').style.display=m==='solo'?'block':'none';
+  document.getElementById('multi-top').style.display=m==='multi'?'block':'none';
+  document.getElementById('difficulty-row').style.display=m==='solo'?'flex':'none';
+  resetGame();
+}
+function setDiff(d){diff=d;['easy','medium','hard'].forEach(k=>document.getElementById('diff-'+k).classList.toggle('active',k===d));updateUI();}
+function setAccent(a){accent=a; document.querySelectorAll('button.active').forEach(b=>{}); // visual handled by CSS variables not fully dynamic for simplicity; update root via inline style
+  const map={cyan:'#00d9ff',violet:'#8b5cf6',amber:'#f59e0b'};
+  const val=map[a]||map.cyan;
+  document.documentElement.style.setProperty('--accent',val);
+  if(a==='amber')document.documentElement.style.setProperty('--accent2','#f97316');
+  if(a==='violet')document.documentElement.style.setProperty('--accent2','#a78bfa');
+  updateUI();
+}
+function toggleSound(){soundOn=!soundOn;document.getElementById('btn-sound').textContent=soundOn?'ON':'OFF';document.getElementById('btn-sound').style.background=soundOn?'linear-gradient(135deg,var(--success),#22c55e)':'linear-gradient(135deg,#ef4444,#d946ef)';}
+
+/* ===== UI ===== */
+function updateUI(){
+  scoreEl.textContent=score;
+  streakEl.textContent=streak;
+  lvlEl.textContent=lvl;
+  timeEl.textContent=timeLeft+'s';
+  document.getElementById('pts1').textContent=p1;
+  document.getElementById('pts2').textContent=p2;
+  document.getElementById('rnd').textContent=round+' / '+maxRounds;
+  document.getElementById('turn-label').textContent=turn===1?'Player 1':'Player 2';
+  document.getElementById('badge-p1').classList.toggle('active',turn===1);
+  document.getElementById('badge-p2').classList.toggle('active',turn===2);
+  timerText.textContent=timeLeft+'s remaining';
+  timerCap.textContent=timeLeft+' / '+diffs[diff].time;
+  timerFill.style.width=Math.max(0,(timeLeft/diffs[diff].time)*100)+'%';
+  renderLog();
+  updateGlobalLevel();
+}
+
+function updateGlobalLevel(){
+  document.getElementById('global-level').textContent=`Level ${lvl} · ${diff.charAt(0).toUpperCase()+diff.slice(1)}`;
+}
+
+function renderLog(){
+  if(history.length===0){logEl.innerHTML='<div style="color:var(--muted);font-style:italic;padding:4px 0">Answers will appear here…</div>';return;}
+  logEl.innerHTML=history.map(h=>{
+    const res=h.r?'<span class="ok">✓ '+h.val+'</span>':'<span class="bad">✗ '+h.val+(h.correct?' (ans '+h.correct+')':'')+'</span>';
+    return '<div class="log-entry"><span class="q">'+h.q+'</span><span class="res">'+res+'</span></div>';
+  }).join('');
+  logEl.scrollTop=logEl.scrollHeight;
+}
+
+/* ===== TIMER ===== */
+function tick(){
+  timeLeft--;
+  updateUI();
+  if(timeLeft<=0){clearInterval(timerId);endGame();}
+}
+
+function startTimer(){clearInterval(timerId);timeLeft=diffs[diff].time;timerId=setInterval(tick,1000);updateUI();}
+
+/* ===== END GAME ===== */
+function endGame(){
+  clearInterval(timerId);clearInterval(turnTimerId);
+  document.getElementById('game-area').style.display='none';
+  endScreen.classList.add('show');
+  if(mode==='solo'){
+    document.getElementById('end-title').textContent='Level Complete!';
+    document.getElementById('end-score').textContent=score;
+    document.getElementById('end-sub').textContent=`Reached level ${lvl} · Streak: ${streak}`;
+    const stars=Math.min(3, Math.ceil(score/8));
+    document.getElementById('end-stars').innerHTML=Array(3).fill(0).map((_,i)=>`<span class="s ${i<stars?'filled':''}">★</span>`).join('');
+    saveLeaderboard('solo',lvl,score);
+    if(stars>=2)playLevelUp();
+  } else {
+    document.getElementById('end-title').textContent=(p1===p2)?"It's a Tie!":(p1>p2?'Player 1 Wins!':'Player 2 Wins!');
+    document.getElementById('end-score').textContent=Math.max(p1,p2);
+    document.getElementById('end-sub').textContent=`P1: ${p1} · P2: ${p2} · Round ${round}`;
+    const stars=Math.min(3, Math.ceil(Math.max(p1,p2)/3));
+    document.getElementById('end-stars').innerHTML=Array(3).fill(0).map((_,i)=>`<span class="s ${i<stars?'filled':''}">★</span>`).join('');
+    saveLeaderboard('multi',round,Math.max(p1,p2));
+  }
+  spawnConfetti();
+}
+
+/* ===== RESET ===== */
+function resetGame(){
+  score=0;streak=0;lvl=1;timeLeft=diffs[diff].time;p1=0;p2=0;round=1;turn=1;history=[];submitting=false;
+  clearInterval(timerId);clearInterval(turnTimerId);
+  document.getElementById('game-area').style.display='block';
+  endScreen.classList.remove('show');
+  if(mode==='solo'){startTimer();updateUI();}
+  else {updateUI();startTurnTimer();}
+  newQuestion();
+  setTimeout(()=>ansEl.focus(),150);
+}
+
+/* ===== SHAKE ===== */
+function shakeCard(){
+  const c=document.getElementById('game-area');
+  c.style.animation='none';c.offsetHeight; // reflow
+  c.style.animation='shake .35s ease';
+}
+const shakeStyle=document.createElement('style');
+shakeStyle.textContent='@keyframes shake{10%,90%{transform:translateX(-4px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}';
+document.head.appendChild(shakeStyle);
+
+/* ===== CONFETTI ===== */
+function spawnConfetti(){
+  const c=document.getElementById('confetti'); const ctx=c.getContext('2d');
+  c.width=window.innerWidth; c.height=window.innerHeight;
+  const colors=['#00d9ff','#8b5cf6','#f0abfc','#4ade80','#ffd166','#ff6b6b'];
+  const particles=Array.from({length:60},()=>({x:Math.random()*c.width,y:Math.random()*c.height-100,r:Math.random()*6+2,vx:(Math.random()-.5)*12,vy:Math.random()*6+2,col:colors[randInt(0,colors.length-1)],life:1}));
+  let frame=0;
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);frame++;
+    let alive=false;
+    for(let p of particles){
+      if(p.life<=0)continue; alive=true;
+      p.x+=p.vx;p.y+=p.vy;p.vy+=0.15;p.life-=0.015;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=p.col;ctx.globalAlpha=p.life;ctx.fill();
+    }
+    if(alive && frame<120) requestAnimationFrame(draw); else ctx.clearRect(0,0,c.width,c.height);
+  }
+  draw();
+}
+window.addEventListener('resize',()=>{const c=document.getElementById('confetti');c.width=window.innerWidth;c.height=window.innerHeight;});
+
+/* ===== LEADERBOARD ===== */
+function saveLeaderboard(modeName,level,score){
+  const key='qmath_lb'; let data=JSON.parse(localStorage.getItem(key)||'{"solo":[],"multi":[]}');
+  data[modeName].push({mode:modeName,level,score,date:new Date().toISOString().split('T')[0]});
+  data[modeName].sort((a,b)=>b.score-a.score); data[modeName]=data[modeName].slice(0,10);
+  localStorage.setItem(key,JSON.stringify(data));
+}
+function openModal(id){document.getElementById('modal-'+id).classList.add('open');if(id==='leaderboard')renderLeaderboard();playClick();}
+function closeModal(){document.querySelectorAll('.modal-overlay').forEach(m=>m.classList.remove('open'));}
+function renderLeaderboard(){
+  const data=JSON.parse(localStorage.getItem('qmath_lb')||'{"solo":[],"multi":[]}');
+  const rows=[];
+  for(const m of ['solo','multi']){
+    for(const e of (data[m]||[]).slice(0,6)){
+      rows.push(`<tr><td class="name">${m==='solo'?'Solo':'Multi'}</td><td>${e.level}</td><td style="font-weight:700;color:var(--accent)">${e.score}</td><td>${e.date}</td></tr>`);
+    }
+  }
+  document.getElementById('lb-body').innerHTML=rows.length?rows.join(''):'<tr><td colspan="4" style="color:var(--muted);text-align:center">No scores yet</td></tr>';
+}
+
+/* ===== INIT ===== */
+updateUI(); newQuestion();
+window.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.activeElement.tagName!=='BUTTON')submitAnswer();});
+</script>
+</body>
+</html>
